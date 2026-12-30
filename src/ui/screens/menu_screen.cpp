@@ -1,3 +1,4 @@
+#include "../../system/weight_wake_settings.h"
 #include "menu_screen.h"
 #include <Arduino.h>
 #include <algorithm>
@@ -344,7 +345,30 @@ void MenuScreen::create_display_page(lv_obj_t* parent) {
         prefs.putUInt("sleep_min", choices[index]); prefs.end();
         self->hardware_manager->get_display()->set_sleep_timeout(choices[index] * 60000);
     }, LV_EVENT_VALUE_CHANGED, this);
-    create_description_label(parent, "Touch to wake. The first touch only wakes the display.");
+    create_description_label(parent, "Touch or place a cup to wake. The first touch only wakes the display.");
+    create_description_label(parent, "Wake threshold");
+    auto* wake = lv_dropdown_create(parent);
+    lv_obj_set_size(wake, 260, 88);
+    lv_obj_set_style_text_font(wake, &lv_font_montserrat_24, 0);
+    lv_obj_set_style_pad_ver(wake, 28, 0);
+    lv_obj_set_style_bg_color(wake, lv_color_hex(THEME_COLOR_NEUTRAL), 0);
+    lv_obj_set_style_text_color(wake, lv_color_hex(THEME_COLOR_TEXT_PRIMARY), 0);
+    lv_obj_remove_flag(wake, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
+    auto* wake_list = lv_dropdown_get_list(wake);
+    lv_obj_add_flag(wake_list, LV_OBJ_FLAG_FLOATING);
+    lv_obj_remove_flag(wake_list, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
+    lv_obj_set_style_text_font(wake_list, &lv_font_montserrat_24, 0);
+    lv_obj_set_style_text_line_space(wake_list, 48, 0);
+    lv_obj_set_style_max_height(wake_list, 340, 0);
+    lv_dropdown_set_options(wake, "1 g\n2 g\n3 g\n4 g\n5 g");
+    lv_dropdown_set_selected(wake, WeightWakeSettings::get() - 1);
+    lv_obj_add_event_cb(wake, [](lv_event_t* e) {
+        auto* picker = lv_event_get_target_obj(e);
+        WeightWakeSettings::save(lv_dropdown_get_selected(picker) + 1);
+        lv_dropdown_set_selected(picker, WeightWakeSettings::get() - 1);
+    }, LV_EVENT_VALUE_CHANGED, nullptr);
+    create_description_label(parent, "1 g: more sensitive. 5 g: less sensitive.");
+
 
     // Register events for the sliders (done here because widgets are created lazily)
     using ET = EventBridgeLVGL::EventType;

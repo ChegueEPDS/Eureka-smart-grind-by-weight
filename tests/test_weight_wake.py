@@ -13,6 +13,7 @@ code=r'''
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+namespace WeightWakeSettings {unsigned threshold=1;unsigned get(){return threshold;}}
 '''+definition+'\n#include "'+header+'"\n'+r'''
 struct Sensor {bool calibrated=true,fault=false;float range=0;bool is_calibrated(){return calibrated;}bool has_hardware_fault(){return fault;}bool weight_range_exceeds(unsigned window,float threshold){assert(window==1000);return std::fabs(range)>=threshold;}};
 bool qualified(Sensor* sensor){return 
@@ -22,7 +23,8 @@ for(float noise:{0.f,.0068f,.046f,.99f}){s.range=noise;assert(!qualified(&s));as
 s.range=91.1f;s.fault=true;assert(!qualified(&s));s.fault=false;s.calibrated=false;assert(!qualified(&s));s.calibrated=true;
 assert(qualified(&s));assert(!tick(2200,qualified(&s)));assert(policy.allow_touch(true)); // no wake touch exists for a weight event
 s.range=0;assert(!qualified(&s));assert(tick(4200,qualified(&s)));s.range=1;assert(qualified(&s));assert(!tick(4201,qualified(&s)));
-puts("PASS: actual calibrated/fault gating,null sensor,sub-gram noise,1g threshold,cup movement wake,subsequent tap and repeat sleep");}
+for(unsigned g=1;g<=5;++g){WeightWakeSettings::threshold=g;s.range=g-.1f;assert(!qualified(&s));s.range=g;assert(qualified(&s));s.range=90;assert(qualified(&s));}
+puts("PASS: actual calibrated/fault gating,null sensor,sub-gram noise,all 1–5g thresholds,cup movement wake,subsequent tap and repeat sleep");}
 '''
 code=code.replace('#include <cmath>','#include <cmath>\n#include <initializer_list>')
 with tempfile.TemporaryDirectory() as name:
