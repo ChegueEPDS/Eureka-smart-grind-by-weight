@@ -5,12 +5,15 @@ Menu → Display choose Off,1,2,5,10,15,30 or 60 minutes; default 5 minutes. The
 is stored under the brightness namespace as `sleep_min`. Invalid stored values
 fall back to 5 minutes. Existing brightness/dimming settings remain separate.
 
-The CO 5300 panel uses DISPOFF/DISPON while controller RAM and touch polling remain
+The CO5300 panel uses DISPOFF/DISPON while controller RAM and touch polling remain
 active. Sleeping flush callbacks acknowledge LVGL without transferring pixels.
 Wake invalidates the complete active screen. The first touch gesture (press,
 hold and release) only wakes; a fresh touch is required to activate controls.
-Weight activity can postpone sleep while awake but does not wake a sleeping
-panel. Active grind phases,physical motor activity,calibration,tuning,OTA and the
+Weight activity also wakes a sleeping panel: a calibrated, non-faulted sensor
+must report at least 1 g of change within the recent 1-second window (the existing
+USER_WEIGHT_ACTIVITY_THRESHOLD_G). Ordinary sub-threshold noise does not wake it.
+Cup placement/removal does not synthesize a touch or invoke a motor command;
+existing optional auto-start behavior remains unchanged. Active grind phases,physical motor activity,calibration,tuning,OTA and the
 live Scale tool prevent sleep and wake the panel on the next display poll.
 
 Pixel shifting freezes while asleep. Awake rendering and touch mapping continue
@@ -18,7 +21,7 @@ to use PR #164's existing offset/clipping code. The same public phase guard is
 reused. The floating sleep list and bounded header hit target prevent menu
 scroll jumps or a back-button hit area intercepting the new selector.
 
-Host checks: `tests/test_display_sleep.py`, `tests/test_pixel_shift.py`,
+Host checks: `tests/test_weight_wake.py`, `tests/test_display_sleep.py`, `tests/test_pixel_shift.py`,
 `tests/test_pixel_shift_update.py` and `tests/test_ui_idle_policy.py`. Default
 sanitizers are address+undefined; `TEST_SANITIZERS=undefined` selects UBSan when
 ASan is unavailable. The local verification uses UBSan and checks actual panel

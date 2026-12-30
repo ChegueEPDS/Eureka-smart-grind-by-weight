@@ -48,7 +48,8 @@ void ScreenTimeoutController::update() {
                                   sensor->weight_range_exceeds(USER_SCREEN_AUTO_DIM_TIMEOUT_MS,
                                                                USER_WEIGHT_ACTIVITY_THRESHOLD_G);
 
-    display->set_weight_activity(sensor && sensor->weight_range_exceeds(1000, USER_WEIGHT_ACTIVITY_THRESHOLD_G));
+    display->set_weight_activity(sensor && !sensor->has_hardware_fault() && sensor->is_calibrated() &&
+        sensor->weight_range_exceeds(1000, USER_WEIGHT_ACTIVITY_THRESHOLD_G));
 
     bool should_dim = (ms_since_touch >= USER_SCREEN_AUTO_DIM_TIMEOUT_MS) && !recent_weight_activity;
 

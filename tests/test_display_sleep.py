@@ -19,16 +19,18 @@ struct DisplayManager{DisplaySleepPolicy sleep_policy_;bool sleeping_=false,idle
 '''+sleep+touch+r'''
 int main(){Bus b;DisplayManager d;d.bus=&b;g_display_manager=&d;lv_indev_data_t event{};
  d.update_sleep();now=999;d.update_sleep();assert(!d.sleeping_);now=1000;d.update_sleep();assert(d.sleeping_&&b.commands.back()==CO5300_C_DISPOFF);
- d.weight_activity_=true;now=2000;d.update_sleep();assert(d.sleeping_); // weight does not wake the panel
- d.touch_driver.data.pressed=true;d.update_sleep();assert(!d.sleeping_&&b.commands.back()==CO5300_C_DISPON&&invalidations==1);
+ d.weight_activity_=true;now=2000;d.update_sleep();assert(!d.sleeping_&&b.commands.back()==CO5300_C_DISPON&&invalidations==1);
+ d.touch_driver.data.pressed=true;DisplayManager::touchpad_read_cb(nullptr,&event);assert(event.state==LV_INDEV_STATE_PRESSED); // weight wake does not swallow a fresh tap
+ d.touch_driver.data.pressed=false;d.weight_activity_=false;now=3000;d.update_sleep();assert(d.sleeping_);
+ d.touch_driver.data.pressed=true;now=3001;d.update_sleep();assert(!d.sleeping_&&b.commands.back()==CO5300_C_DISPON&&invalidations==2);
  for(int i=0;i<5;++i){DisplayManager::touchpad_read_cb(nullptr,&event);assert(event.state==LV_INDEV_STATE_RELEASED);}d.touch_driver.data.pressed=false;DisplayManager::touchpad_read_cb(nullptr,&event);assert(event.state==LV_INDEV_STATE_RELEASED);
  d.touch_driver.data.pressed=true;DisplayManager::touchpad_read_cb(nullptr,&event);assert(event.state==LV_INDEV_STATE_PRESSED&&event.point.x==100);
- d.touch_driver.data.pressed=false;d.weight_activity_=false;now=3001;d.update_sleep();assert(d.sleeping_);
+ d.touch_driver.data.pressed=false;d.weight_activity_=false;now=4002;d.update_sleep();assert(d.sleeping_);
  d.idle_allowed_=false;d.update_sleep();assert(!d.sleeping_); // physical motor/OTA/UI guards wake on the next display poll
- d.idle_allowed_=true;now=5000;d.update_sleep();assert(d.sleeping_);d.sleep_timeout_ms_=0;d.update_sleep();assert(!d.sleeping_);
+ d.idle_allowed_=true;now=6000;d.update_sleep();assert(d.sleeping_);d.sleep_timeout_ms_=0;d.update_sleep();assert(!d.sleeping_);
  d.pixel_shift_.reset(0);d.pixel_shift_.update(60000,true);d.touch_driver.data.pressed=true;DisplayManager::touchpad_read_cb(nullptr,&event);assert(event.point.x==98);
  DisplaySleepPolicy wrap;assert(!wrap.update(UINT32_MAX-499,true,false,false,1000));assert(!wrap.update(499,true,false,false,1000));assert(wrap.update(500,true,false,false,1000));
- puts("PASS: actual panel commands,weight-stays-asleep,wake press/hold/release suppression,busy/Off wake,pixel-shift touch coordinates and rollover");}
+ puts("PASS: actual panel commands,qualified-weight-wake,wake press/hold/release suppression,busy/Off wake,pixel-shift touch coordinates and rollover");}
 '''
 with tempfile.TemporaryDirectory() as name:
  d=Path(name);(d/'test.cpp').write_text(code);subprocess.run(['c++','-std=c++17','-fsanitize='+os.environ.get('TEST_SANITIZERS','address,undefined'),'-I'+str(ROOT/'src/hardware'),str(d/'test.cpp'),'-o',str(d/'test')],check=True);subprocess.run([str(d/'test')],check=True)

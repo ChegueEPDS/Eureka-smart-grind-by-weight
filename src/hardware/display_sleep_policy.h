@@ -8,7 +8,7 @@ class DisplaySleepPolicy {
 public:
     bool update(uint32_t now, bool idle_allowed, bool pressed, bool weight_activity, uint32_t timeout) {
         if (!started_) { started_ = true; last_activity_ = now; }
-        if (!idle_allowed || pressed || (!asleep_ && weight_activity) || !timeout) {
+        if (!idle_allowed || pressed || weight_activity || !timeout) {
             if (asleep_ && pressed) swallow_ = true;
             last_activity_ = now; asleep_ = false;
         } else if (uint32_t(now - last_activity_) >= timeout) asleep_ = true;
